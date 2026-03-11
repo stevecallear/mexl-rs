@@ -4,11 +4,9 @@ use thiserror::Error;
 #[derive(Error, Debug, PartialEq)]
 pub enum MexlError {
     #[error("Parser error: {0}")]
-    ParseError(String),
+    Parse(String),
     #[error("Compiler error: {0}")]
-    CompileError(String),
+    Compile(String),
     #[error("Runtime error: {0}")]
-    RuntimeError(String),
-    #[error("Cast error: {0}")]
-    CastError(String),
+    Runtime(String),
 }
