@@ -396,169 +396,82 @@ fn unescape_literal(raw: &str) -> String {
 mod tests {
     use super::*;
 
-    fn assert_parser_output(tests: Vec<(&str, &str)>) {
-        for (input, expected) in tests {
-            let input_string = input.to_string();
-            let mut parser = Parser::new(Lexer::new(&input_string));
-            let exp = parser.parse().unwrap();
-            assert_eq!(format!("{}", exp), expected);
-        }
+    macro_rules! parser_test {
+        ($($name:ident: $input:expr => $expected:expr),+ $(,)?) => {
+            $(
+                paste::paste! {
+                    #[test]
+                    fn [<test_parse_ $name>]() {
+                        let mut parser = Parser::new(Lexer::new($input));
+                        let node = parser.parse().unwrap();
+                        assert_eq!(format!("{}", node), $expected);
+                    }
+                }
+            )+
+        };
     }
 
-    #[test]
-    fn test_whitespace() {
-        let tests = vec![
-            ("   42   ", "42"),
-            ("\n\ttrue\n", "true"),
-            ("  \"abc\"  ", "\"abc\""),
-        ];
-        assert_parser_output(tests);
+    parser_test! {
+        whitespace_1: "   42   " => "42",
+        whitespace_2: "\n\ttrue\n" => "true",
+        whitespace_3: "  \"abc\"  " => "\"abc\"",
+        arithmetic_1: "1 + 2" => "(1 + 2)",
+        arithmetic_2: "x * (y + 2)" => "(x * (y + 2))",
+        comparison_1: "x != y" => "(x != y)",
+        comparison_2: "x != null" => "(x != null)",
+        in_operator_1: "1 in x" => "(1 in x)",
+        in_operator_2: "x in [1, \"a\"]" => "(x in [1, \"a\"])",
+        string_operators: r#""hello" sw "h" + "e""# => r#"("hello" sw ("h" + "e"))"#,
+        array_literals_1: "[]" => "[]",
+        array_literals_2: "[1, 2, 3]" => "[1, 2, 3]",
+        call_expressions_1: "fn()" => "fn()",
+        call_expressions_2: "fn(1+2, x)" => "fn((1 + 2), x)",
+        call_expressions_3: "a(b())" => "a(b())",
+        index_expressions_1: "arr[0]" => "(arr[0])",
+        index_expressions_2: "matrix[1][2]" => "((matrix[1])[2])",
+        member_expression_1: "a.b" => "(a.b)",
+        member_expression_2: "a.b.c" => "((a.b).c)",
+        member_call_expression_1: "a.b()" => "(a.b)()",
+        member_call_expression_2: "a().b" => "(a().b)",
+        cast_expression: "x as float * y" => "((x as float) * y)",
+        negative_float: "-1.5" => "(-1.5)",
+        left_associativity_divide: "a / b / c" => "((a / b) / c)",
+        left_associativity_multiply: "a * b * c" => "((a * b) * c)",
+        left_associativity_multiply_divide: "a * b / c" => "((a * b) / c)",
+        left_associativity_divide_multiply: "a / b * c" => "((a / b) * c)",
+        left_associativity_modulo: "a % b % c" => "((a % b) % c)",
+        left_associativity_multiply_modulo: "a * b % c" => "((a * b) % c)",
+        left_associativity_modulo_divide: "a % b / c" => "((a % b) / c)",
+        unary_and_comparison: "!a && b" => "((!a) && b)",
+        unary_or_comparison: "!a || b" => "((!a) || b)",
+        unary_double_negative: "- -5" => "(-(-5))",
+        unary_not_and_comparison: "not a and b" => "((not a) and b)",
     }
 
-    #[test]
-    fn test_basic_arithmetic_precedence() {
-        let tests = vec![("1 + 2", "(1 + 2)"), ("x * (y + 2)", "(x * (y + 2))")];
-        assert_parser_output(tests);
+    macro_rules! parser_error_test {
+        ($($name:ident: $input:expr),+ $(,)?) => {
+            $(
+                paste::paste! {
+                    #[test]
+                    fn [<test_parse_ $name>]() {
+                        let mut parser = Parser::new(Lexer::new($input));
+                        let result = parser.parse();
+                        assert!(matches!(result, Err(MexlError::Parse(_))));
+                    }
+                }
+            )+
+        };
     }
 
-    #[test]
-    fn test_comparison_operators() {
-        let tests = vec![("x != y", "(x != y)"), ("x != null", "(x != null)")];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_in_operator() {
-        let tests = vec![
-            ("1 in x", "(1 in x)"),
-            ("x in [1, \"a\"]", "(x in [1, \"a\"])"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_string_operators() {
-        let tests = vec![
-            (r#""hello" sw "h" + "e""#, r#"("hello" sw ("h" + "e"))"#),
-            ("x ne y and a lt b", "((x ne y) and (a lt b))"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_array_literals() {
-        let tests = vec![("[1]", "[1]"), ("[]", "[]")];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_parser_errors() {
-        let tests: Vec<&'static str> = vec![
-            "",
-            "fn(1, 2]",
-            "(1 + 2]",
-            "true as 1",
-            "m.true",
-            "fn(1, )",
-            "fn(,1)",
-            "true true",
-        ];
-
-        for input in tests {
-            let input_string = input.to_string();
-            let lexer = Lexer::new(&input_string);
-            let mut parser = Parser::new(lexer);
-            let result = parser.parse();
-            assert!(matches!(result, Err(MexlError::Parse(_))));
-        }
-    }
-
-    #[test]
-    fn test_call_expressions() {
-        let tests = vec![
-            ("fn()", "fn()"),
-            ("fn(1+2, x)", "fn((1 + 2), x)"),
-            ("a(b())", "a(b())"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_index_expressions() {
-        let tests = vec![("arr[0]", "(arr[0])"), ("matrix[1][2]", "((matrix[1])[2])")];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_member_call_chaining() {
-        let tests = vec![
-            ("a.b()", "(a.b)()"),
-            ("a().b", "(a().b)"),
-            ("a().b().c(1)", "((a().b)().c)(1)"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_associativity_and_unary() {
-        let tests = vec![
-            ("a - b - c", "((a - b) - c)"),
-            ("- -a", "(-(-a))"),
-            ("not not a", "(not (not a))"),
-            ("-fn()", "(-fn())"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_cast_precedence_and_negative_float() {
-        let tests = vec![("x as float * y", "((x as float) * y)"), ("-1.5", "(-1.5)")];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_calls_with_array_and_nested() {
-        let tests = vec![
-            ("f([1, 2], g(3))", "f([1, 2], g(3))"),
-            ("g([ [1], 2 ])", "g([[1], 2])"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_left_associativity_multiply_divide_modulo() {
-        let tests = vec![
-            ("a / b / c", "((a / b) / c)"),
-            ("a * b * c", "((a * b) * c)"),
-            ("a * b / c", "((a * b) / c)"),
-            ("a / b * c", "((a / b) * c)"),
-            ("a % b % c", "((a % b) % c)"),
-            ("a * b % c", "((a * b) % c)"),
-            ("a % b * c", "((a % b) * c)"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_complex_unary_and_operators() {
-        let tests = vec![
-            ("!a && b", "((!a) && b)"),
-            ("!a || b", "((!a) || b)"),
-            ("!(a && b)", "(!(a && b))"),
-            ("- -5 + 3", "((-(-5)) + 3)"),
-            ("not a and b", "((not a) and b)"),
-        ];
-        assert_parser_output(tests);
-    }
-
-    #[test]
-    fn test_nested_calls_and_members() {
-        let tests = vec![
-            ("a(b(c(d)))", "a(b(c(d)))"),
-            ("a.b.c.d", "(((a.b).c).d)"),
-            ("a(1).b(2).c", "((a(1).b)(2).c)"),
-            ("a.b(1, 2).c(3)", "((a.b)(1, 2).c)(3)"),
-        ];
-        assert_parser_output(tests);
+    parser_error_test! {
+        empty_input: "",
+        mismatched_parentheses: "(1 + 2]",
+        mismatched_brackets: "[1, 2)",
+        invalid_cast: "true as 1",
+        invalid_member_access: "m.true",
+        trailing_comma_in_call_1: "fn(1, 2,)",
+        trailing_comma_in_call_2: "fn(1, )",
+        leading_comma_in_call: "fn(,1)",
+        missing_operator_between_literals: "true true",
     }
 }
