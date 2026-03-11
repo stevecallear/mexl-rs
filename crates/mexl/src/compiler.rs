@@ -130,7 +130,7 @@ impl Compiler {
     fn patch(&mut self, offset: usize, target: usize) -> Result<(), MexlError> {
         let operand_pos = offset + 1;
         if operand_pos + 2 > self.instructions.len() {
-            return Err(MexlError::CompileError("undefined jump target".into()));
+            return Err(MexlError::Compile("undefined jump target".into()));
         }
 
         let bytes = (target as u16).to_be_bytes();
@@ -188,7 +188,7 @@ impl Compiler {
             TokenType::EndsWith => Opcode::EndsWith,
             TokenType::In => Opcode::In,
             _ => {
-                return Err(MexlError::CompileError(format!(
+                return Err(MexlError::Compile(format!(
                     "unknown infix operator: {}",
                     expr.operator
                 )));
@@ -205,7 +205,7 @@ impl Compiler {
             TokenType::Bang => self.emit(Opcode::Not, &[]),
             TokenType::Minus => self.emit(Opcode::Minus, &[]),
             _ => {
-                return Err(MexlError::CompileError(format!(
+                return Err(MexlError::Compile(format!(
                     "unknown prefix operator: {}",
                     expr.operator
                 )));
@@ -223,7 +223,7 @@ impl Compiler {
             "string" => code::CAST_STRING,
             "bool" => code::CAST_BOOL,
             other => {
-                return Err(MexlError::CompileError(format!(
+                return Err(MexlError::Compile(format!(
                     "unknown cast target: {}",
                     other
                 )));

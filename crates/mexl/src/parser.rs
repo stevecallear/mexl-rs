@@ -75,8 +75,8 @@ impl<'a> Parser<'a> {
         }
 
         match self.errors.len() {
-            0 => Err(MexlError::ParseError("unknown parser error".into())),
-            _ => Err(MexlError::ParseError(self.errors.join("\n"))),
+            0 => Err(MexlError::Parse("unknown parser error".into())),
+            _ => Err(MexlError::Parse(self.errors.join("\n"))),
         }
     }
 
@@ -469,7 +469,7 @@ mod tests {
             let lexer = Lexer::new(&input_string);
             let mut parser = Parser::new(lexer);
             let result = parser.parse();
-            assert!(matches!(result, Err(MexlError::ParseError(_))));
+            assert!(matches!(result, Err(MexlError::Parse(_))));
         }
     }
 

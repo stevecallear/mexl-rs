@@ -66,10 +66,11 @@ impl Object {
             Object::Null => Ok(Object::default_integer()),
             Object::Integer(_) => Ok(self),
             Object::Float(f) => Ok((f as i64).into()),
-            Object::String(s) => s.parse::<i64>().map(Object::Integer).map_err(|_| {
-                MexlError::CastError(format!("cannot cast string '{}' to integer", s))
-            }),
-            other => Err(MexlError::CastError(format!(
+            Object::String(s) => s
+                .parse::<i64>()
+                .map(Object::Integer)
+                .map_err(|_| MexlError::Runtime(format!("cannot cast string '{}' to integer", s))),
+            other => Err(MexlError::Runtime(format!(
                 "cannot cast {} to integer",
                 other
             ))),
@@ -85,8 +86,8 @@ impl Object {
             Object::String(s) => s
                 .parse::<f64>()
                 .map(Object::Float)
-                .map_err(|_| MexlError::CastError(format!("cannot cast string '{}' to float", s))),
-            other => Err(MexlError::CastError(format!(
+                .map_err(|_| MexlError::Runtime(format!("cannot cast string '{}' to float", s))),
+            other => Err(MexlError::Runtime(format!(
                 "cannot cast {} to float",
                 other
             ))),
@@ -101,7 +102,7 @@ impl Object {
             Object::Float(f) => Ok(f.to_string().into()),
             Object::String(_) => Ok(self),
             Object::Boolean(b) => Ok(b.to_string().into()),
-            other => Err(MexlError::CastError(format!(
+            other => Err(MexlError::Runtime(format!(
                 "cannot cast {} to string",
                 other
             ))),
@@ -111,7 +112,7 @@ impl Object {
     /// Cast this object to a boolean according to truthiness rules.
     pub fn cast_to_boolean(self) -> Result<Object, MexlError> {
         if matches!(self, Object::Function(_)) {
-            return Err(MexlError::CastError(format!(
+            return Err(MexlError::Runtime(format!(
                 "cannot cast {} to boolean",
                 self
             )));
@@ -411,13 +412,13 @@ mod tests {
             ("1".into(), Ok(1.into())),
             (
                 "a".into(),
-                Err(MexlError::CastError(
+                Err(MexlError::Runtime(
                     "cannot cast string 'a' to integer".into(),
                 )),
             ),
             (
                 true.into(),
-                Err(MexlError::CastError(
+                Err(MexlError::Runtime(
                     "cannot cast boolean 'true' to integer".into(),
                 )),
             ),
@@ -444,13 +445,11 @@ mod tests {
             ("1.5".into(), Ok(1.5.into())),
             (
                 "a".into(),
-                Err(MexlError::CastError(
-                    "cannot cast string 'a' to float".into(),
-                )),
+                Err(MexlError::Runtime("cannot cast string 'a' to float".into())),
             ),
             (
                 true.into(),
-                Err(MexlError::CastError(
+                Err(MexlError::Runtime(
                     "cannot cast boolean 'true' to float".into(),
                 )),
             ),
@@ -478,7 +477,7 @@ mod tests {
             (true.into(), Ok("true".into())),
             (
                 vec![].into(),
-                Err(MexlError::CastError("cannot cast array to string".into())),
+                Err(MexlError::Runtime("cannot cast array to string".into())),
             ),
         ];
 
@@ -504,9 +503,7 @@ mod tests {
                     name: "fn".into(),
                     handler: |_| unreachable!(),
                 }),
-                Err(MexlError::CastError(
-                    "cannot cast function to boolean".into(),
-                )),
+                Err(MexlError::Runtime("cannot cast function to boolean".into())),
             ),
         ];
 
@@ -693,7 +690,7 @@ mod tests {
 
     #[test]
     fn test_function_eq() {
-        let handler: NativeFn = |_| Err(MexlError::RuntimeError("error".into()));
+        let handler: NativeFn = |_| Err(MexlError::Runtime("error".into()));
 
         let fn1a = Object::Function(Function {
             name: "fn1".to_owned(),

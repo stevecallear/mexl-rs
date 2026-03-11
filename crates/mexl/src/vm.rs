@@ -113,12 +113,12 @@ impl<'a> VM<'a> {
                     let condition = self
                         .stack
                         .last()
-                        .ok_or(MexlError::RuntimeError("stack underflow".into()))?;
+                        .ok_or(MexlError::Runtime("stack underflow".into()))?;
                     let should_jump = match op {
                         Opcode::JumpTruthy => condition.is_truthy(),
                         Opcode::JumpNotTruthy => !condition.is_truthy(),
                         _ => {
-                            return Err(MexlError::RuntimeError(format!(
+                            return Err(MexlError::Runtime(format!(
                                 "invalid jump opcode: {:?}",
                                 op
                             )));
@@ -176,9 +176,7 @@ impl<'a> VM<'a> {
     fn execute_array(&mut self, array_len: usize) -> Result<(), MexlError> {
         let stack_len = self.stack.len();
         if stack_len < array_len {
-            return Err(MexlError::RuntimeError(
-                "stack underflow building array".into(),
-            ));
+            return Err(MexlError::Runtime("stack underflow building array".into()));
         }
 
         let start_index = stack_len - array_len;
@@ -213,13 +211,13 @@ impl<'a> VM<'a> {
             (Object::Null, _) => Object::Null,
             (Object::Array(_) | Object::String(_) | Object::Map(_), Object::Null) => Object::Null,
             (Object::Array(_) | Object::String(_) | Object::Map(_), index) => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "invalid index type: {:?}",
                     index
                 )));
             }
             (left, _) => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "invalid container type: {:?}",
                     left
                 )));
@@ -240,7 +238,7 @@ impl<'a> VM<'a> {
             },
             Object::Null => Object::Null,
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "invalid container type: {:?}",
                     left
                 )));
@@ -259,7 +257,7 @@ impl<'a> VM<'a> {
             code::CAST_STRING => left.cast_to_string()?,
             code::CAST_BOOL => left.cast_to_boolean()?,
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "invalid cast type: {}",
                     type_code
                 )));
@@ -283,7 +281,7 @@ impl<'a> VM<'a> {
                 self.push(result)?;
             }
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "invalid function type: {:?}",
                     obj
                 )));
@@ -318,13 +316,13 @@ impl<'a> VM<'a> {
             (_, Object::Null, Object::Null) => match op {
                 Opcode::Equal => Ok(Object::Boolean(true)),
                 Opcode::NotEqual => Ok(Object::Boolean(false)),
-                _ => Err(MexlError::RuntimeError("invalid operation on null".into())),
+                _ => Err(MexlError::Runtime("invalid operation on null".into())),
             },
             (Opcode::In, left, Object::Array(r)) => {
                 let found = r.iter().any(|e| Self::apply_loose_equality(&left, e));
                 Ok(Object::Boolean(found))
             }
-            _ => Err(MexlError::RuntimeError("type mismatch".into())),
+            _ => Err(MexlError::Runtime("type mismatch".into())),
         }
     }
 
@@ -341,13 +339,13 @@ impl<'a> VM<'a> {
             Opcode::Multiply => Object::Integer(left * right),
             Opcode::Divide => {
                 if right == 0 {
-                    return Err(MexlError::RuntimeError("division by zero".into()));
+                    return Err(MexlError::Runtime("division by zero".into()));
                 }
                 Object::Integer(left / right)
             }
             Opcode::Modulo => {
                 if right == 0 {
-                    return Err(MexlError::RuntimeError("modulo by zero".into()));
+                    return Err(MexlError::Runtime("modulo by zero".into()));
                 }
                 Object::Integer(left % right)
             }
@@ -358,7 +356,7 @@ impl<'a> VM<'a> {
             Opcode::Greater => Object::Boolean(left > right),
             Opcode::GreaterOrEqual => Object::Boolean(left >= right),
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "unknown integer operation: {:?}",
                     op
                 )));
@@ -380,13 +378,13 @@ impl<'a> VM<'a> {
             Opcode::Multiply => Object::Float(left * right),
             Opcode::Divide => {
                 if right == 0.0 {
-                    return Err(MexlError::RuntimeError("division by zero".into()));
+                    return Err(MexlError::Runtime("division by zero".into()));
                 }
                 Object::Float(left / right)
             }
             Opcode::Modulo => {
                 if right == 0.0 {
-                    return Err(MexlError::RuntimeError("modulo by zero".into()));
+                    return Err(MexlError::Runtime("modulo by zero".into()));
                 }
                 Object::Float(left % right)
             }
@@ -397,7 +395,7 @@ impl<'a> VM<'a> {
             Opcode::Greater => Object::Boolean(left > right),
             Opcode::GreaterOrEqual => Object::Boolean(left >= right),
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "unknown float operation: {:?}",
                     op
                 )));
@@ -425,7 +423,7 @@ impl<'a> VM<'a> {
             Opcode::EndsWith => Object::Boolean(left.ends_with(right)),
             Opcode::In => Object::Boolean(right.contains(left)),
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "unknown string operation: {:?}",
                     op
                 )));
@@ -445,7 +443,7 @@ impl<'a> VM<'a> {
             Opcode::Equal => Object::Boolean(left == right),
             Opcode::NotEqual => Object::Boolean(left != right),
             _ => {
-                return Err(MexlError::RuntimeError(format!(
+                return Err(MexlError::Runtime(format!(
                     "unknown boolean operation: {:?}",
                     op
                 )));
@@ -472,9 +470,7 @@ impl<'a> VM<'a> {
             Object::Float(f) => self.push(Object::Float(-f))?,
             Object::Null => self.push(Object::Null)?,
             _ => {
-                return Err(MexlError::RuntimeError(
-                    "unsupported type for negation".into(),
-                ));
+                return Err(MexlError::Runtime("unsupported type for negation".into()));
             }
         }
         Ok(())
@@ -492,7 +488,7 @@ impl<'a> VM<'a> {
     /// Pushes an object onto the VM stack.
     fn push(&mut self, obj: Object) -> Result<(), MexlError> {
         if self.sp >= STACK_SIZE {
-            return Err(MexlError::RuntimeError("stack overflow".into()));
+            return Err(MexlError::Runtime("stack overflow".into()));
         }
 
         self.stack.push(obj);
@@ -504,13 +500,13 @@ impl<'a> VM<'a> {
     /// Pops an object from the VM stack.
     fn pop(&mut self) -> Result<Object, MexlError> {
         if self.sp == 0 {
-            return Err(MexlError::RuntimeError("stack underflow".into()));
+            return Err(MexlError::Runtime("stack underflow".into()));
         }
 
         let obj = self
             .stack
             .pop()
-            .ok_or(MexlError::RuntimeError("stack underflow".into()))?;
+            .ok_or(MexlError::Runtime("stack underflow".into()))?;
         self.last_popped_elem = Some(obj.clone());
         self.sp -= 1;
 

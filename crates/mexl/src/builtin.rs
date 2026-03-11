@@ -3,7 +3,7 @@ use crate::{MexlError, Object};
 /// Returns the length of a string or array.
 pub fn len(args: Vec<Object>) -> Result<Object, MexlError> {
     if args.len() != 1 {
-        return Err(MexlError::RuntimeError(format!(
+        return Err(MexlError::Runtime(format!(
             "len: wrong numer of arguments: {}",
             args.len()
         )));
@@ -13,7 +13,7 @@ pub fn len(args: Vec<Object>) -> Result<Object, MexlError> {
         Object::String(s) => Ok((s.len() as i64).into()),
         Object::Array(a) => Ok((a.len() as i64).into()),
         Object::Null => Ok(Object::default_integer()),
-        _ => Err(MexlError::RuntimeError(format!(
+        _ => Err(MexlError::Runtime(format!(
             "len: argument not supported: {}",
             args[0]
         ))),
@@ -23,7 +23,7 @@ pub fn len(args: Vec<Object>) -> Result<Object, MexlError> {
 /// Converts a string to lowercase.
 pub fn lower(args: Vec<Object>) -> Result<Object, MexlError> {
     if args.len() != 1 {
-        return Err(MexlError::RuntimeError(format!(
+        return Err(MexlError::Runtime(format!(
             "lower: wrong numer of arguments: {}",
             args.len()
         )));
@@ -32,7 +32,7 @@ pub fn lower(args: Vec<Object>) -> Result<Object, MexlError> {
     match &args[0] {
         Object::String(s) => Ok(s.to_lowercase().into()),
         Object::Null => Ok(Object::default_string()),
-        _ => Err(MexlError::RuntimeError(format!(
+        _ => Err(MexlError::Runtime(format!(
             "lower: argument not supported: {}",
             args[0]
         ))),
@@ -42,7 +42,7 @@ pub fn lower(args: Vec<Object>) -> Result<Object, MexlError> {
 /// Converts a string to uppercase.
 pub fn upper(args: Vec<Object>) -> Result<Object, MexlError> {
     if args.len() != 1 {
-        return Err(MexlError::RuntimeError(format!(
+        return Err(MexlError::Runtime(format!(
             "upper: wrong numer of arguments: {}",
             args.len()
         )));
@@ -51,7 +51,7 @@ pub fn upper(args: Vec<Object>) -> Result<Object, MexlError> {
     match &args[0] {
         Object::String(s) => Ok(s.to_uppercase().into()),
         Object::Null => Ok(Object::default_string()),
-        _ => Err(MexlError::RuntimeError(format!(
+        _ => Err(MexlError::Runtime(format!(
             "upper: argument not supported: {}",
             args[0]
         ))),
@@ -61,7 +61,7 @@ pub fn upper(args: Vec<Object>) -> Result<Object, MexlError> {
 /// Trims whitespace from both ends of a string.
 pub fn trim(args: Vec<Object>) -> Result<Object, MexlError> {
     if args.len() != 1 {
-        return Err(MexlError::RuntimeError(format!(
+        return Err(MexlError::Runtime(format!(
             "trim: wrong numer of arguments: {}",
             args.len()
         )));
@@ -70,7 +70,7 @@ pub fn trim(args: Vec<Object>) -> Result<Object, MexlError> {
     match &args[0] {
         Object::String(s) => Ok(s.trim().into()),
         Object::Null => Ok(Object::default_string()),
-        _ => Err(MexlError::RuntimeError(format!(
+        _ => Err(MexlError::Runtime(format!(
             "trim: argument not supported: {}",
             args[0]
         ))),
@@ -84,15 +84,12 @@ mod tests {
     #[test]
     fn test_len() {
         let tests: Vec<(Vec<Object>, Result<Object, MexlError>)> = vec![
-            (vec![], Err(MexlError::RuntimeError(String::new()))),
+            (vec![], Err(MexlError::Runtime(String::new()))),
             (
                 vec!["a".into(), "b".into()],
-                Err(MexlError::RuntimeError(String::new())),
+                Err(MexlError::Runtime(String::new())),
             ),
-            (
-                vec![true.into()],
-                Err(MexlError::RuntimeError(String::new())),
-            ),
+            (vec![true.into()], Err(MexlError::Runtime(String::new()))),
             (vec!["abc".into()], Ok(3.into())),
             (vec![vec![1.into(), 2.into()].into()], Ok(2.into())),
             (vec![Object::Null], Ok(0.into())),
@@ -111,12 +108,12 @@ mod tests {
     #[test]
     fn test_lower() {
         let tests: Vec<(Vec<Object>, Result<Object, MexlError>)> = vec![
-            (vec![], Err(MexlError::RuntimeError(String::new()))),
+            (vec![], Err(MexlError::Runtime(String::new()))),
             (
                 vec!["A".into(), "B".into()],
-                Err(MexlError::RuntimeError(String::new())),
+                Err(MexlError::Runtime(String::new())),
             ),
-            (vec![1.into()], Err(MexlError::RuntimeError(String::new()))),
+            (vec![1.into()], Err(MexlError::Runtime(String::new()))),
             (vec!["AbC".into()], Ok("abc".into())),
             (vec![Object::Null], Ok("".into())),
         ];
@@ -134,12 +131,12 @@ mod tests {
     #[test]
     fn test_upper() {
         let tests: Vec<(Vec<Object>, Result<Object, MexlError>)> = vec![
-            (vec![], Err(MexlError::RuntimeError(String::new()))),
+            (vec![], Err(MexlError::Runtime(String::new()))),
             (
                 vec!["a".into(), "b".into()],
-                Err(MexlError::RuntimeError(String::new())),
+                Err(MexlError::Runtime(String::new())),
             ),
-            (vec![1.into()], Err(MexlError::RuntimeError(String::new()))),
+            (vec![1.into()], Err(MexlError::Runtime(String::new()))),
             (vec!["aBC".into()], Ok("ABC".into())),
             (vec![Object::Null], Ok("".into())),
         ];
@@ -157,12 +154,12 @@ mod tests {
     #[test]
     fn test_trim() {
         let tests: Vec<(Vec<Object>, Result<Object, MexlError>)> = vec![
-            (vec![], Err(MexlError::RuntimeError(String::new()))),
+            (vec![], Err(MexlError::Runtime(String::new()))),
             (
                 vec![" a ".into(), " b ".into()],
-                Err(MexlError::RuntimeError(String::new())),
+                Err(MexlError::Runtime(String::new())),
             ),
-            (vec![1.into()], Err(MexlError::RuntimeError(String::new()))),
+            (vec![1.into()], Err(MexlError::Runtime(String::new()))),
             (vec!["  hello  ".into()], Ok("hello".into())),
             (vec![Object::Null], Ok("".into())),
         ];
