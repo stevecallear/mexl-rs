@@ -13,7 +13,6 @@ pub struct VM<'a> {
     program: &'a Program,
     stack: Vec<Object>,
     sp: usize,
-    last_popped_elem: Option<Object>,
 }
 
 impl<'a> VM<'a> {
@@ -23,13 +22,13 @@ impl<'a> VM<'a> {
             program,
             stack: Vec::with_capacity(STACK_SIZE),
             sp: 0,
-            last_popped_elem: None,
         }
     }
 
     /// Runs the VM with the provided environment.
     pub fn run(&mut self, env: &Environment) -> Result<Object, MexlError> {
         let mut ip = 0;
+        let mut last_popped = None;
 
         while ip < self.program.instructions.len() {
             let op = Opcode::from(self.program.instructions[ip]);
@@ -131,13 +130,13 @@ impl<'a> VM<'a> {
 
                 // Stack Management
                 Opcode::Pop => {
-                    self.pop()?;
+                    last_popped = Some(self.pop()?);
                 }
             }
         }
 
-        match &self.last_popped_elem {
-            Some(obj) => Ok(obj.clone()),
+        match last_popped {
+            Some(obj) => Ok(obj),
             None => Ok(Object::Null),
         }
     }
@@ -499,17 +498,12 @@ impl<'a> VM<'a> {
 
     /// Pops an object from the VM stack.
     fn pop(&mut self) -> Result<Object, MexlError> {
-        if self.sp == 0 {
-            return Err(MexlError::Runtime("stack underflow".into()));
-        }
-
         let obj = self
             .stack
             .pop()
             .ok_or(MexlError::Runtime("stack underflow".into()))?;
-        self.last_popped_elem = Some(obj.clone());
-        self.sp -= 1;
 
+        self.sp -= 1;
         Ok(obj)
     }
 }
