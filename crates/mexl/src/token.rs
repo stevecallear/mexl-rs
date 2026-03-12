@@ -123,6 +123,7 @@ mod tests {
             (TokenType::Minus, "MINUS"),
             (TokenType::Asterisk, "ASTERISK"),
             (TokenType::Slash, "SLASH"),
+            (TokenType::Percent, "PERCENT"),
             (TokenType::Stop, "STOP"),
             (TokenType::Comma, "COMMA"),
             (TokenType::LParen, "LPAREN"),
@@ -163,14 +164,27 @@ mod tests {
     #[test]
     fn test_token_display() {
         let tests: Vec<(TokenType, &str, &str)> = vec![
-            (TokenType::Ident, "x", "IDENT: x"),
+            (TokenType::Illegal, "?", "ILLEGAL: ?"),
+            (TokenType::Eof, "", "EOF: "),
+            (TokenType::Ident, "a", "IDENT: a"),
             (TokenType::Integer, "42", "INTEGER: 42"),
-            (TokenType::String, "hello", "STRING: hello"),
+            (TokenType::Float, "3.14", "FLOAT: 3.14"),
+            (TokenType::String, "b", "STRING: b"),
+            (TokenType::String, "", "STRING: "),
+            (TokenType::True, "true", "TRUE: true"),
+            (TokenType::False, "false", "FALSE: false"),
+            (TokenType::Null, "null", "NULL: null"),
             (TokenType::Plus, "+", "PLUS: +"),
             (TokenType::Minus, "-", "MINUS: -"),
             (TokenType::Asterisk, "*", "ASTERISK: *"),
             (TokenType::Slash, "/", "SLASH: /"),
             (TokenType::Percent, "%", "PERCENT: %"),
+            (TokenType::Stop, ".", "STOP: ."),
+            (TokenType::Comma, ",", "COMMA: ,"),
+            (TokenType::LParen, "(", "LPAREN: ("),
+            (TokenType::RParen, ")", "RPAREN: )"),
+            (TokenType::LBracket, "[", "LBRACKET: ["),
+            (TokenType::RBracket, "]", "RBRACKET: ]"),
             (TokenType::Bang, "!", "BANG: !"),
             (TokenType::And, "&&", "AND: &&"),
             (TokenType::Or, "||", "OR: ||"),
@@ -180,39 +194,16 @@ mod tests {
             (TokenType::LessThanEqual, "<=", "LESSTHANEQUAL: <="),
             (TokenType::GreaterThan, ">", "GREATERTHAN: >"),
             (TokenType::GreaterThanEqual, ">=", "GREATERTHANEQUAL: >="),
-            (TokenType::Stop, ".", "STOP: ."),
-            (TokenType::Comma, ",", "COMMA: ,"),
-            (TokenType::LParen, "(", "LPAREN: ("),
-            (TokenType::RParen, ")", "RPAREN: )"),
+            (TokenType::In, "in", "IN: in"),
+            (TokenType::StartsWith, "ew", "STARTSWITH: ew"),
+            (TokenType::EndsWith, "sw", "ENDSWITH: sw"),
+            (TokenType::As, "as", "AS: as"),
         ];
 
         for (token_type, literal, expected) in tests {
             let token = Token::new(token_type, literal.into());
             let formatted = format!("{}", token);
             assert_eq!(formatted, expected);
-        }
-    }
-
-    #[test]
-    fn test_token_with_empty_literal() {
-        let token = Token::new(TokenType::String, String::new());
-        assert_eq!(token.literal, "");
-        assert_eq!(format!("{}", token), "STRING: ");
-    }
-
-    #[test]
-    fn test_token_with_special_characters() {
-        let tests = vec![
-            (TokenType::String, r#""hello""#),
-            (TokenType::Integer, "12345"),
-            (TokenType::Float, "3.14"),
-        ];
-
-        for (token_type, literal) in tests {
-            let token = Token::new(token_type, literal.into());
-            assert_eq!(token.literal, literal);
-            let formatted = format!("{}", token);
-            assert!(formatted.contains(literal));
         }
     }
 
